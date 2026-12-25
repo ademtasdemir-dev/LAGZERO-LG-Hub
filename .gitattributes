@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.bmp binary
+*.mp3 binary
+*.otf binary
+*.syso binary

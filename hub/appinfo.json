@@ -1,0 +1,16 @@
+{
+  "id": "de.lagzero.lghub",
+  "version": "1.1.0",
+  "vendor": "Adem Tasdemir",
+  "type": "web",
+  "main": "index.html",
+  "title": "LAGZERO LG Hub",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#0A0B0E",
+  "iconColor": "#14161C",
+  "splashBackground": "bilder/start.png",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "requiredACG": []
+}

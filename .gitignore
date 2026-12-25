@@ -1,0 +1,13 @@
+# Nur lokal
+ausgabe/
+pruefung/
+sicherung/
+vorlage/
+werkzeuge/
+mock/
+test-app/
+studio/hub.ipk
+hub/schluessel.js
+desktop.ini
+*.key
+*.pem
