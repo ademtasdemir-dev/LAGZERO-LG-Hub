@@ -28,7 +28,7 @@
   const altFrage = window.fenster; window.fenster = function (titel, html, knoepfe, tasten) { if (titel === 'Fernseher neu starten') knoepfe = [[knoepfe[0][0], () => sag('neustart')], knoepfe[1]]; return altFrage(titel, html, knoepfe, tasten); };
   // Lautstärke der Begrüßung folgt der Fernbedienung am PC
   const ton = document.getElementById('mehter'), eig = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume'); let laut = .4, roh = 1;
-  Object.defineProperty(ton, 'volume', { get: () => roh, set: v => { roh = v; eig.set.call(ton, Math.max(0, Math.min(1, v * laut * ({ leise: .4, normal: .7, laut: 1 }[K && K.begruessung.klang] || .7)))); } });
+  Object.defineProperty(ton, 'volume', { get: () => roh, set: v => { roh = v; eig.set.call(ton, Math.max(0, Math.min(1, v * laut))); } });
   function taste(k, wieder) {
     const ziel = document.activeElement && document.activeElement.id === 'suche' ? document.activeElement : document.body;
     ['keydown', 'keyup'].forEach(n => { const e = new KeyboardEvent(n, { bubbles: true, cancelable: true, repeat: !!wieder }); Object.defineProperty(e, 'keyCode', { get: () => k }); ziel.dispatchEvent(e); });

@@ -2,7 +2,7 @@
 // Er liest Sender und Apps, merkt sich die Einstellungen, liefert die Handy-/PC-Seite und startet den Hub nach dem Einschalten.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process'), os = require('os'), url = require('url');
-const VERSION = '1.1.1', APP = 'de.lagzero.lghub', PORT = Number(process.env.HUB_PORT) || 8780;
+const VERSION = '1.2.0', APP = 'de.lagzero.lghub', PORT = Number(process.env.HUB_PORT) || 8780;
 const TEST = process.env.HUB_TEST || '';                     // Ordner mit Testdaten: dann ohne Fernseher
 const DATEN = process.env.HUB_DATEN || '/var/lib/webosbrew/lagzero-lghub';
 const HIER = __dirname, APPDIR = path.dirname(HIER);
@@ -41,7 +41,7 @@ const STANDARD = {
   pin: { an: false, salz: '', hash: '' },
   leiste: { zeit: 20, apps: ['youtube.leanback.v4', 'netflix', 'com.disney.disneyplus-prod', 'amazon', 'org.xbmc.kodi', 'com.wbd.stream', 'com.netrtl.tvnow', 'joyn', 'ard.mediathek', 'com.3827031.168353', 'lg.exxen.com', 'tv.stremioorigin.app'] },
   sender: { verschluesselte: true, liste: 'fav', letzter: '' },
-  speicher: { auto: false }, listen: [], versteckt: [], eigene: [], belegt: {}, autostart: true, homeTaste: false, eingerichtet: false
+  speicher: { auto: false, putzen: true }, listen: [], versteckt: [], eigene: [], belegt: {}, autostart: true, homeTaste: false, eingerichtet: false
 };
 const CONF = path.join(DATEN, 'einstellungen.json'); let K, stand = 1, warter = [], vorne = '';
 function mische(a, b) { if (Array.isArray(a) || a === null || typeof a !== 'object') return b === undefined ? a : b; const o = {}; Object.keys(a).forEach(k => o[k] = mische(a[k], b && b[k])); if (b) Object.keys(b).forEach(k => { if (!(k in o)) o[k] = b[k]; }); return o; }
@@ -61,7 +61,7 @@ function uebernimm(n) {
   if (n.begruessung) { if ('an' in n.begruessung) K.begruessung.an = !!n.begruessung.an; if ('klang' in n.begruessung) K.begruessung.klang = eins(n.begruessung.klang, ['aus', 'leise', 'normal', 'laut'], K.begruessung.klang); }
   if (n.leiste) { if ('zeit' in n.leiste) K.leiste.zeit = zahl(n.leiste.zeit, 5, 600, K.leiste.zeit); if ('apps' in n.leiste) K.leiste.apps = L(n.leiste.apps, 40).map(x => S(x, 120)); }
   if (n.sender) { if ('verschluesselte' in n.sender) K.sender.verschluesselte = !!n.sender.verschluesselte; if ('liste' in n.sender) K.sender.liste = S(n.sender.liste, 40); if ('letzter' in n.sender) K.sender.letzter = S(n.sender.letzter, 80); }
-  if (n.speicher && 'auto' in n.speicher) K.speicher.auto = !!n.speicher.auto;
+  if (n.speicher) ['auto', 'putzen'].forEach(k => { if (k in n.speicher) K.speicher[k] = !!n.speicher[k]; });
   if (n.eigene) K.eigene = L(n.eigene, 200).map(e => ({ id: /^e[0-9a-z]{1,16}$/.test(e.id) ? e.id : 'e' + crypto.randomBytes(5).toString('hex'), name: S(e.name, 60), art: eins(e.art, ['stream', 'youtube', 'app'], 'stream'), wert: S(e.wert, 1500) })).filter(e => e.name && pruefQuelle(e.art, e.wert));
   if (n.belegt) { const o = {}; Object.keys(n.belegt).slice(0, 500).forEach(k => { const b = n.belegt[k] || {}, a = eins(b.art, ['stream', 'youtube', 'app'], ''); if (a && pruefQuelle(a, S(b.wert, 1500))) o[S(k, 80)] = { art: a, wert: S(b.wert, 1500) }; }); K.belegt = o; }
   if (n.versteckt) K.versteckt = L(n.versteckt, 3000).map(x => S(x, 80));
@@ -132,9 +132,9 @@ function alleUpdates() {
 
 // ---------- Arbeitsspeicher ----------
 /** Schließt normale Apps im Hintergrund. Teile von LG (com.webos, com.palm, com.lge), Homebrew und die App im Vordergrund bleiben. */
-function aufraeumen() {
+function aufraeumen(aus) {
   if (TEST) return Promise.resolve(['Test-App']);
-  return luna('com.webos.applicationManager/running', {}, 4000).then(r => { const l = ((r && r.running) || []).map(a => String(a.id || '')).filter(id => id && id !== APP && id !== vorne && !/^(com\.(webos|palm|lge)\.|org\.webosbrew\.)/.test(id)); return l.reduce((p, id) => p.then(z => luna('com.webos.applicationManager/closeByAppId', { id: id }, 4000).then(a => a.returnValue ? z.concat((apps.find(x => x.id === id) || {}).name || id) : z)), Promise.resolve([])); }).then(z => { if (z.length) log('Speicher frei gemacht:', z.join(', ')); return z; });
+  return luna('com.webos.applicationManager/running', {}, 4000).then(r => { const l = ((r && r.running) || []).map(a => String(a.id || '')).filter(id => id && id !== APP && (aus || id !== vorne) && !/^(com\.(webos|palm|lge)\.|org\.webosbrew\.)/.test(id)); return l.reduce((p, id) => p.then(z => aus && !aus() ? z : luna('com.webos.applicationManager/closeByAppId', { id: id }, 4000).then(a => a.returnValue ? z.concat((apps.find(x => x.id === id) || {}).name || id) : z)), Promise.resolve([])); }).then(z => { if (z.length) log('Speicher frei gemacht:', z.join(', ')); return z; });
 }
 /** Knapp heißt: unter 260 MB verfügbar oder die Auslagerung ist zu zwei Dritteln voll. */
 function knapp() { try { const m = {}; fs.readFileSync('/proc/meminfo', 'utf8').replace(/^(\w+):\s+(\d+)/gm, (a, k, v) => { m[k] = Number(v) / 1024; }); return m.MemAvailable < 260 || m.SwapFree < m.SwapTotal / 3; } catch (e) { return false; } }
@@ -153,10 +153,29 @@ function homeTaste(an) {
 const hookDa = () => TEST ? true : fs.existsSync('/media/developer/apps/usr/palm/services/org.webosbrew.inputhook.service');
 function homeApp(an) { return luna('com.webos.settingsservice/setSystemSettings', { category: 'general', settings: { defaultApps: { home: an ? APP : HOME_LG } } }, 5000); }
 
-// ---------- Lautstärke der Begrüßung ----------
-let laut = null, lautU = 0; const STUFEN = { leise: 8, normal: 16, laut: 30 };
-function klangAn() { const s = STUFEN[K.begruessung.klang]; if (!s) return Promise.resolve({ spielen: false }); return luna('com.webos.audio/getVolume', {}, 3000).then(r => { if (typeof r.volume !== 'number') return { spielen: true }; if (!laut) laut = { alt: r.volume, neu: s }; schreib(path.join(DATEN, 'laut.json'), laut); clearTimeout(lautU); lautU = setTimeout(klangAus, 15000); return luna('com.webos.audio/setVolume', { volume: s }, 3000).then(() => ({ spielen: true })); }); }
-function klangAus() { clearTimeout(lautU); const l = laut || lies(path.join(DATEN, 'laut.json'), null); laut = null; if (!l) return Promise.resolve({}); try { fs.unlinkSync(path.join(DATEN, 'laut.json')); } catch (e) {} return luna('com.webos.audio/getVolume', {}, 3000).then(r => r.volume === l.neu ? luna('com.webos.audio/setVolume', { volume: l.alt }, 3000) : {}); }
+// ---------- Lautstärke ----------
+/** Merkt sich die Lautstärke, mit der ausgeschaltet wurde. Nach einem Neustart meldet webOS manchmal 100, das wird sofort zurückgestellt. Nur für die eigenen Lautsprecher. */
+const TON = path.join(DATEN, 'ton.json'); let ton = { gut: -1, platte: -1, start: 0, u: 0 }, gehtAus = false;
+const tonLies = () => luna('com.webos.service.audio/master/getVolume', {}, 3000).then(r => r && r.volumeStatus);
+const tonGilt = s => !!s && s.soundOutput === 'tv_speaker' && typeof s.volume === 'number';
+const tonStelle = () => luna('com.webos.audio/setVolume', { volume: ton.gut }, 3000);
+function tonSichern() { clearTimeout(ton.u); if (ton.gut < 0 || ton.gut === ton.platte) return; try { schreib(TON, { v: ton.gut }); ton.platte = ton.gut; } catch (e) { log('ton.json:', e.message); } }
+function tonNeu(s) {
+  if (!tonGilt(s) || gehtAus || (zustand && zustand !== 'Active')) return Promise.resolve(); const v = s.volume; if (v === ton.gut) return Promise.resolve();
+  if (Date.now() < ton.start && ton.gut >= 0 && Math.abs(v - ton.gut) > 8) { log('Lautstärke nach dem Einschalten', v, '->', ton.gut); return tonStelle(); }   // ein Sprung, kein Tastendruck
+  ton.gut = v; clearTimeout(ton.u); ton.u = setTimeout(tonSichern, 1500); return Promise.resolve();
+}
+function tonStart(ms) { if (ton.gut < 0) return; ton.start = Date.now() + ms; (function schau() { if (Date.now() < ton.start) tonLies().then(tonNeu).then(() => setTimeout(schau, 2000)); })(); }
+/** Vor dem Klang der Begrüßung: erst muss die Lautstärke stimmen. */
+function klangAn() { if (K.begruessung.klang === 'aus') return Promise.resolve({ spielen: false }); return tonLies().then(tonNeu).then(() => ({ spielen: true })); }
+
+// ---------- Aufräumen beim Ausschalten ----------
+/** Schließt alle normalen Apps und leert den Zwischenspeicher. Cookies, Anmeldungen und gespeicherte Daten der Apps bleiben. Geht der Fernseher dabei wieder an, hört es sofort auf. */
+let geputzt = false; const WERBUNG = '/mnt/lg/cmn_data/admanager/cache';
+function feierabend() {
+  tonSichern(); if (geputzt || TEST) return; geputzt = true; if (!K.speicher.putzen) return; const aus = () => gehtAus || zustand !== 'Active', t0 = Date.now();
+  aufraeumen(aus).then(() => aus() && luna('com.palm.webappmanager/clearBrowsingData', { types: ['cache'] }, 6000)).then(r => { if (!aus()) return log('Aufräumen abgebrochen, der Fernseher ist wieder an'); let n = 0; try { fs.readdirSync(WERBUNG).forEach(f => { const p = path.join(WERBUNG, f); if (fs.lstatSync(p).isFile()) { fs.unlinkSync(p); n++; } }); } catch (e) {} log('Aufgeräumt beim Ausschalten: Zwischenspeicher', r && r.returnValue ? 'leer' : 'nicht geleert', '· Werbebilder', n, '·', Date.now() - t0, 'ms'); });
+}
 
 // ---------- Netz ----------
 let TOKEN = '';
@@ -174,7 +193,7 @@ const API = {
   programme: (q, b) => { const l = L(b.ids, 12).map(x => S(x, 80)), o = {}; return l.reduce((p, id) => p.then(() => programm(id)).then(r => { o[id] = r; }), Promise.resolve()).then(() => o); },
   apps: () => ladeApps(true).then(a => ({ apps: a })),
   eingaenge: () => eingaenge().then(l => ({ liste: l })),
-  start: (q, b) => { const id = S(b.id, 120); const erlaubt = apps.some(a => a.id === id) || /^com\.webos\.app\.(hdmi[1-4]|externalinput\.[\w]+|livetv|home|discovery)$/.test(id) || id === 'com.palm.app.settings' || id === 'org.webosbrew.hbchannel'; if (!erlaubt) return { ok: false, fehler: 'Diese App ist nicht installiert.' }; let p; if (b.youtube && pruefQuelle('youtube', S(b.youtube, 1500))) p = { contentTarget: S(b.youtube, 1500) }; return starte(id, p); },
+  start: (q, b) => { const id = S(b.id, 120); const erlaubt = apps.some(a => a.id === id) || /^com\.webos\.app\.(hdmi[1-4]|externalinput\.[\w]+|livetv|home|discovery)$/.test(id) || id === 'com.palm.app.settings' || id === 'org.webosbrew.hbchannel'; if (!erlaubt) return { ok: false, fehler: 'Diese App ist nicht installiert.' }; let p; if (b.youtube && pruefQuelle('youtube', S(b.youtube, 1500))) p = { contentTarget: S(b.youtube, 1500) }; if (id === 'com.webos.app.discovery' && /^[\w.-]{2,80}$/.test(b.laden || '')) p = { query: 'category/GAME_APPS/' + b.laden }; return starte(id, p); },
   senderneu: () => ladeSender(true).then(() => ({ ok: true, anzahl: sender.length })),
   lgfavoriten: () => ladeSender(true).then(() => ({ sender: lgFavoriten() })),
   updates: () => ({ offen: offen().map(id => ({ id: id, name: (apps.find(a => a.id === id) || {}).name || id })), laeuft: update.laeuft, schritte: update.schritte, gesperrt: gesperrt() }),
@@ -183,7 +202,7 @@ const API = {
   pinsetzen: (q, b) => { if (b.an === false) { K.pin = { an: false, salz: '', hash: '' }; } else { if (!/^\d{4}$/.test(b.pin)) return { ok: false, fehler: 'Die PIN hat vier Ziffern.' }; const s = crypto.randomBytes(8).toString('hex'); K.pin = { an: true, salz: s, hash: pinHash(b.pin, s) }; } speichere(); return { ok: true, konf: oeffentlich() }; },
   hometaste: (q, b) => { if (b.an && !hookDa()) return { ok: false, fehler: 'Dafür fehlt „LG Input Hook“ aus dem Homebrew Channel.' }; const an = homeTaste(!!b.an); K.homeTaste = an; speichere(); return { ok: an === !!b.an, konf: oeffentlich() }; },
   autostart: (q, b) => { K.autostart = !!b.an; speichere(); return { ok: true, konf: oeffentlich() }; },
-  klang: (q, b) => (b.an ? klangAn() : klangAus()).then(r => ({ spielen: !!r.spielen })),
+  klang: (q, b) => b.an ? klangAn() : { spielen: false },
   aufraeumen: () => aufraeumen().then(l => ({ ok: true, zu: l.join(', ') })),
   // Zeiger vom PC: nur innerhalb des LG Hub
   zeiger: (q, b) => { if (vorne && vorne !== APP) return { ok: false, fehler: 'Der Zeiger vom PC geht nur im LG Hub. In anderen Apps nimm die Pfeiltasten.' }; zeig = { n: zeig.n + 1, x: zahl(b.x, 0, 1919, 0), y: zahl(b.y, 0, 1079, 0), k: b.k ? 1 : 0 }; wecke(); return { ok: true }; },
@@ -219,7 +238,8 @@ server.keepAliveTimeout = 5000;
 let zustand = '';
 function wache() {
   horch('com.webos.service.tvpower/power/getPowerState', { subscribe: true }, j => {
-    const s = j.state || ''; if (!s || s === zustand) return; const vor = zustand; zustand = s; log('Zustand:', vor || '-', '->', s, j.processing ? '(' + j.processing + ')' : '');
+    const s = j.state || ''; if (!s) return; gehtAus = s === 'Active' && /Power Off|Suspend|Standby/i.test(j.processing || ''); if (s === zustand) { if (gehtAus) feierabend(); else if (s === 'Active') geputzt = false; return; } const vor = zustand; zustand = s; log('Zustand:', vor || '-', '->', s, j.processing ? '(' + j.processing + ')' : '');
+    if (s === 'Active' && !gehtAus) geputzt = false; else feierabend(); if (s === 'Active' && vor) tonStart(15000);
     if (s === 'Active' && /Suspend|Active Standby|Power Off|Prepare/i.test(vor) && K.autostart) { senderZeit = 0; hochSicher(0); }
   });
 }
@@ -238,13 +258,14 @@ function testLuna(uri, p) {
 
 process.on('uncaughtException', e => log('Unerwartet:', e.stack)); process.on('unhandledRejection', e => log('Unerwartet:', e && e.stack));
 ladeKonf();
-if (process.argv[2] === 'zurueck') { homeTaste(false); K.homeTaste = false; schreib(CONF, K); klangAus().then(() => { log('Alles zurückgestellt'); process.exit(0); }); } else {
+if (process.argv[2] === 'zurueck') { homeTaste(false); K.homeTaste = false; schreib(CONF, K); log('Alles zurückgestellt'); process.exit(0); } else {
 token(); { const a = lies(path.join(DATEN, 'sender.json'), null); if (a && a.s) { sender = a.s; logos = a.l || {}; } }
-klangAus();   // falls der Strom während der Begrüßung weg war
+try { fs.unlinkSync(path.join(DATEN, 'laut.json')); } catch (e) {}   // Rest aus 1.1
+ton.gut = ton.platte = zahl(lies(TON, {}).v, 0, 100, -1); if (process.argv[2] === 'boot') tonStart(45000);
 server.on('error', e => { log('Netz:', e.message); process.exit(1); });
 server.listen(PORT, () => {
   log('LG Hub Dienst', VERSION, 'auf Port', PORT);
   if (K.homeTaste && hookDa()) homeTaste(true);
-  wache(); horch('com.webos.applicationManager/getForegroundAppInfo', { subscribe: true }, j => { if (typeof j.appId !== 'string' || j.appId === vorne) return; vorne = j.appId; wecke(); raumWache(); }); anfang(0); (function versuch(n) { ladeSender(true).then(() => { if (!sender.length && n < 20) setTimeout(() => versuch(n + 1), 5000); }); })(0); ladeApps(true);
+  wache(); horch('com.webos.service.audio/master/getVolume', { subscribe: true }, j => tonNeu(j.volumeStatus)); horch('com.webos.applicationManager/getForegroundAppInfo', { subscribe: true }, j => { if (typeof j.appId !== 'string' || j.appId === vorne) return; vorne = j.appId; wecke(); raumWache(); }); anfang(0); (function versuch(n) { ladeSender(true).then(() => { if (!sender.length && n < 20) setTimeout(() => versuch(n + 1), 5000); }); })(0); ladeApps(true);
 });
 }

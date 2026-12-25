@@ -117,7 +117,8 @@ type HubKonf struct {
 		Letzter         string `json:"letzter"`
 	} `json:"sender"`
 	Speicher struct {
-		Auto bool `json:"auto"`
+		Auto   bool `json:"auto"`
+		Putzen bool `json:"putzen"`
 	} `json:"speicher"`
 	Listen       []Liste           `json:"listen"`
 	Versteckt    []string          `json:"versteckt"`
@@ -1202,6 +1203,7 @@ func demoRaum() Raum {
 	k.Version, k.Sprache, k.Autostart, k.HomeTaste = 1, "de", true, true
 	k.Uhr.Layout, k.Uhr.Datum, k.Uhr.Transparenz, k.Uhr.Groesse = "voll", "lang", 70, 100
 	k.Begruessung.An, k.Begruessung.Klang = true, "normal"
+	k.Speicher.Putzen = true
 	k.Leiste.Zeit, k.Leiste.Apps = 20, []string{"demo.filme", "demo.serien", "demo.video", "demo.mediathek", "demo.center", "demo.kinder", "demo.musik"}
 	fav := []string{}
 	for i, s := range demoSender {

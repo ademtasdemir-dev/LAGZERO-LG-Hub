@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/logo.png" width="110" alt="Logo von LAGZERO LG Hub"></p>
 <h1 align="center">LAGZERO LG Hub</h1>
-<p align="center">Eigene, werbefreie Oberfläche für einen gerooteten LG-Fernseher (webOS).<br>Mit Studio und Emulator für Windows. Version 1.1.1 · von Adem Tasdemir</p>
+<p align="center">Eigene, werbefreie Oberfläche für einen gerooteten LG-Fernseher (webOS).<br>Mit Studio und Emulator für Windows. Version 1.2.0 · von Adem Tasdemir</p>
 
 ![LG Hub: Das Fernsehbild läuft weiter, darüber liegt die Uhr, unten die Leiste](docs/bilder/leiste.jpg)
 
@@ -58,13 +58,15 @@ Meldet Windows einen unbekannten Herausgeber: „Weitere Informationen“, dann 
 
 ![Kanalliste](docs/bilder/kanalliste.jpg)
 
-**Apps holen.** LG Content Store und Homebrew Channel mit einem Klick.
+**Apps holen.** LG Content Store und Homebrew Channel mit einem Klick, dazu die Wege für Netflix.
 
 ![Apps holen](docs/bilder/apps-holen.jpg)
 
 **Uhr.** Fünf Layouts, Transparenz, Größe und Datum mit Vorschau.
 
 ![Einstellungen der Uhr](docs/bilder/uhr.jpg)
+
+**Beim Ein- und Ausschalten.** Der Fernseher startet mit der Lautstärke, mit der er ausgeschaltet wurde. Beim Ausschalten werden Apps geschlossen und der Zwischenspeicher geleert, Anmeldungen bleiben.
 
 **Dazu:** Begrüßung mit Unterschrift und Klang, HDMI-Eingänge, App-Updates, Speicher freimachen, PIN als Option, Deutsch und Türkisch.
 

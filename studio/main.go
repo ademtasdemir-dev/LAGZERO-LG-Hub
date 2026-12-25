@@ -33,7 +33,7 @@ var web embed.FS
 var ipk []byte
 
 const (
-	version = "1.1.1"
+	version = "1.2.0"
 	app     = "/media/developer/apps/usr/palm/applications/de.lagzero.lghub"
 	daten   = "/var/lib/webosbrew/lagzero-lghub"
 )
