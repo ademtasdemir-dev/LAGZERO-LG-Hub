@@ -16,6 +16,7 @@ Regeln von Anfang an: kein Firmware-Update, kein Werksreset, Tastenbelegung vorh
 4. **LG Hub 1.0.0.** App, Dienst, Handy-Seite, Studio und Installer.
 5. **Kodi repariert.** In der ZIP-Auswahl fehlte der USB-Stick, zwei tote Repositories wurden abgeschaltet.
 6. **LG Hub 1.1.0.** Emulator mit Fernbedienung, Live-Schalter, Kachel „Apps holen“, Speicher freimachen, schnellere Oberfläche, neue Anleitung.
+7. **LG Hub 1.1.1.** Die große Uhr war beim ersten Öffnen zu breit, weil ihre Schrift noch nicht geladen war. Behoben.
 
 ## Entscheidungen und Erkenntnisse
 

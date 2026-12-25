@@ -4,7 +4,7 @@ ManifestDPIAware true
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 !define NAME "LAGZERO LG Hub Studio"
-!define VERSION "1.1.0"
+!define VERSION "1.1.1"
 !define REG "Software\Microsoft\Windows\CurrentVersion\Uninstall\LAGZERO LG Hub Studio"
 Name "${NAME}"
 OutFile "${AUSGABE}"

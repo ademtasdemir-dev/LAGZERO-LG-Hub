@@ -106,6 +106,8 @@ function uhr() {
 function messe(z) { const r = document.createRange(); r.selectNodeContents(z); return r.getBoundingClientRect().width / ($('uhr').getBoundingClientRect().width / 1920 || 1) || 1000; }
 function kw(d) { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); x.setUTCDate(x.getUTCDate() + 4 - (x.getUTCDay() || 7)); return Math.ceil(((x - Date.UTC(x.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); }
 function zeiger(d, s) { const c = $('zeiger').getContext('2d'), R = 520; c.clearRect(0, 0, 1040, 1040); c.save(); c.translate(R, R); c.strokeStyle = c.fillStyle = '#fff'; c.lineCap = 'round'; for (let i = 0; i < 60; i++) { const g = i % 5 === 0; c.lineWidth = g ? 16 : 6; c.beginPath(); c.moveTo(0, -500); c.lineTo(0, g ? -430 : -475); c.stroke(); c.rotate(Math.PI / 30); } const a = (w, l, b, f) => { c.save(); c.rotate(w); c.strokeStyle = f || '#fff'; c.lineWidth = b; c.beginPath(); c.moveTo(0, 60); c.lineTo(0, -l); c.stroke(); c.restore(); }; const m = d.getMinutes() + d.getSeconds() / 60; a((d.getHours() % 12 + m / 60) * Math.PI / 6, 260, 34); a(m * Math.PI / 30, 400, 22); if (s) a(d.getSeconds() * Math.PI / 30, 440, 8, '#FF3A42'); c.beginPath(); c.arc(0, 0, 28, 0, 7); c.fill(); c.restore(); }
+// Erst mit geladener Schrift stimmt die Breite: vorab laden, danach neu messen
+if (document.fonts) ['400', '600', '800'].forEach(g => document.fonts.load(g + ' 40px Inter', '0:Ä').then(() => { uhr.bau = ''; uhr(); }, () => {}));
 setInterval(() => { if (K && !document.hidden && (leib.contains('leiste') || leib.contains('uhrimmer') || leib.contains('uhrprobe'))) uhr(); }, 1000);
 
 // ---------- Leiste ----------

@@ -2,7 +2,7 @@
 // Er liest Sender und Apps, merkt sich die Einstellungen, liefert die Handy-/PC-Seite und startet den Hub nach dem Einschalten.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process'), os = require('os'), url = require('url');
-const VERSION = '1.1.0', APP = 'de.lagzero.lghub', PORT = Number(process.env.HUB_PORT) || 8780;
+const VERSION = '1.1.1', APP = 'de.lagzero.lghub', PORT = Number(process.env.HUB_PORT) || 8780;
 const TEST = process.env.HUB_TEST || '';                     // Ordner mit Testdaten: dann ohne Fernseher
 const DATEN = process.env.HUB_DATEN || '/var/lib/webosbrew/lagzero-lghub';
 const HIER = __dirname, APPDIR = path.dirname(HIER);
