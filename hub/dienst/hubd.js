@@ -2,7 +2,7 @@
 // Er liest Sender und Apps, merkt sich die Einstellungen, liefert die Handy-/PC-Seite und startet den Hub nach dem Einschalten.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process'), os = require('os'), url = require('url');
-const VERSION = '1.5.0', APP = 'de.lagzero.lghub', PORT = Number(process.env.HUB_PORT) || 8780;
+const VERSION = '1.6.0', APP = 'de.lagzero.lghub', PORT = Number(process.env.HUB_PORT) || 8780;
 const TEST = process.env.HUB_TEST || '';                     // Ordner mit Testdaten: dann ohne Fernseher
 const DATEN = process.env.HUB_DATEN || '/var/lib/webosbrew/lagzero-lghub';
 const HIER = __dirname, APPDIR = path.dirname(HIER);
@@ -193,7 +193,47 @@ function adresse() { const n = os.networkInterfaces(); let r = ''; ['eth0', 'wla
 const gleich = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 let fehlversuche = 0, sperre = 0, zeig = { n: 0 };
 
+// ---------- Fernbedienung am Handy ----------
+const FERN = { ein: 116, hoch: 103, runter: 108, links: 105, rechts: 106, ok: 28, zurueck: 412, lauter: 115, leiser: 114, stumm: 113, rot: 398, gruen: 399, gelb: 400, blau: 401, info: 358, punkte: 358, kplus: 402, kminus: 403, play: 207, pause: 119, zahn: 139, liste: 395, guide: 362, netflix: 1037, prime: 1038, movies: 1083, z1: 2, z2: 3, z3: 4, z4: 5, z5: 6, z6: 7, z7: 8, z8: 9, z9: 10, z0: 11 };
+let fernFd = -1, fernReihe = Promise.resolve(), fernName = '';
+function fernTipp(code) {   // schreibt einen Tastendruck in das Eingabegeraet der LG-Fernbedienung
+  const S = process.arch === 'arm' ? 16 : 24, ev = (t, c, v) => { const b = Buffer.alloc(S), d = Date.now(); b.writeUInt32LE(Math.floor(d / 1000), 0); b.writeUInt32LE(d % 1000 * 1000, S === 16 ? 4 : 8); b.writeUInt16LE(t, S - 8); b.writeUInt16LE(c, S - 6); b.writeInt32LE(v, S - 4); return b; };
+  const schick = v => { if (fernFd < 0) fernFd = fs.openSync('/dev/input/event1', 'w'); try { fs.writeSync(fernFd, ev(1, code, v)); fs.writeSync(fernFd, ev(0, 0, 0)); } catch (e) { try { fs.closeSync(fernFd); } catch (x) {} fernFd = -1; throw e; } };
+  const lauf = fernReihe.then(() => { if (!TEST) schick(1); return warte(45); }).then(() => { if (!TEST) schick(0); return warte(12); }); fernReihe = lauf.catch(() => {}); return lauf;
+}
+function fernInfo() {
+  const n = os.networkInterfaces(), macs = []; Object.keys(n).forEach(k => n[k].forEach(a => { if (!a.internal && a.mac && a.mac !== '00:00:00:00:00:00' && macs.indexOf(a.mac) < 0) macs.push(a.mac); }));
+  const da = ['youtube.leanback.v4', 'org.xbmc.kodi', 'netflix', 'amazon', 'com.disney.disneyplus-prod', 'joyn'].map(id => apps.find(a => a.id === id)).filter(Boolean).slice(0, 4).map(a => ({ id: a.id, name: a.name }));
+  return (fernName ? Promise.resolve() : luna('com.webos.service.tv.systemproperty/getSystemInfo', { keys: ['modelName'] }, 4000).then(r => { if (r && r.modelName) fernName = 'LG ' + S(r.modelName, 40); })).then(() => ({ ok: true, version: VERSION, an: !zustand || (zustand === 'Active' && !gehtAus), name: fernName || 'LG-Fernseher', macs: macs, apps: da }));
+}
+function fernTaste(t) {
+  const fertig = p => p.then(r => r && r.ok === false ? { ok: false, fehler: r.fehler || 'Das hat nicht geklappt.' } : { ok: true }), belegt = lies(TASTEN, {}) || {};
+  if (t.slice(0, 4) === 'app:') return fertig(Promise.resolve(API.start({}, { id: t.slice(4) })));
+  if (t === 'home') return fertig(starte((belegt['773'] && belegt['773'].id) || 'com.webos.app.home'));
+  if (t === 'quelle') return luna('com.webos.surfacemanager/showInputPicker', {}, 4000).then(() => ({ ok: true }));
+  if (!Object.prototype.hasOwnProperty.call(FERN, t)) return { ok: false, fehler: 'Diese Taste kennt der Fernseher nicht.' };
+  const b = belegt[FERN[t]]; if (b && b.action === 'launch' && b.id) return fertig(starte(b.id));   // eigene Belegung gilt auch am Handy
+  if (t === 'netflix' || t === 'prime') return fertig(Promise.resolve(API.start({}, { id: t === 'prime' ? 'amazon' : 'netflix' })));
+  return fernTipp(FERN[t]).then(() => ({ ok: true }));
+}
+// Kopplung: Der Fernseher zeigt einen Code. Nur wer davor sitzt, bekommt den Schluessel. 2 Minuten gueltig, 5 Versuche.
+let kopp = null, koppZeit = 0;
+function koppeln(b) {
+  const jetzt = Date.now();
+  if (b.code === undefined) {
+    if (jetzt - koppZeit < 4000) return { ok: false, fehler: 'Bitte ein paar Sekunden warten und noch einmal versuchen.' };
+    koppZeit = jetzt; const c = kopp = { code: String(1000 + crypto.randomBytes(4).readUInt32LE(0) % 9000), bis: jetzt + 120000, rest: 5 };
+    const zeig = () => luna('com.webos.notification/createToast', { sourceId: APP, message: 'LG Fernbedienung: Code ' + c.code + ' am Handy eingeben' }, 4000);
+    [8000, 16000, 24000].forEach(ms => setTimeout(() => { if (kopp === c) zeig(); }, ms));
+    return zeig().then(r => r && r.returnValue ? { ok: true } : { ok: false, fehler: 'Der Fernseher kann den Code gerade nicht zeigen. Ist er an?' });
+  }
+  if (!kopp || kopp.bis < jetzt) { kopp = null; return { ok: false, fehler: 'Der Code ist abgelaufen. Bitte einen neuen zeigen lassen.' }; }
+  if (!gleich(S(b.code, 10), kopp.code)) { if (--kopp.rest < 1) kopp = null; return { ok: false, fehler: kopp ? 'Der Code stimmt nicht.' : 'Zu oft falsch. Bitte einen neuen Code zeigen lassen.' }; }
+  kopp = null; log('Handy gekoppelt'); return fernInfo().then(i => Object.assign(i, { schluessel: TOKEN }));
+}
 const API = {
+  fern: () => fernInfo(),
+  taste: (q, b) => fernTaste(S(b.t, 130)),
   daten: () => Promise.all([ladeSender(), ladeApps()]).then(() => ({ stand: stand, version: VERSION, konf: oeffentlich(), sender: sender, apps: apps, adresse: adresse(), port: PORT, hook: hookDa() })),
   stand: q => new Promise(ok => { const fertig = () => ok({ stand: stand, vorne: vorne === APP || !vorne, zeiger: zeig }); if (Number(q.s) !== stand || (q.z !== undefined && Number(q.z) !== zeig.n) || (q.v !== undefined && (q.v === '1') !== (vorne === APP || !vorne))) return fertig(); let u; const f = () => { clearTimeout(u); fertig(); }; warter.push(f); u = setTimeout(() => { const i = warter.indexOf(f); if (i >= 0) warter.splice(i, 1); fertig(); }, 25000); }),
   speichern: (q, b) => { uebernimm(b); speichere(); return { ok: true, stand: stand, konf: oeffentlich() }; },
@@ -260,6 +300,10 @@ const server = http.createServer((q, r) => {
   if (herkunft === 'file://' || herkunft === 'null') { r.setHeader('Access-Control-Allow-Origin', herkunft); r.setHeader('Access-Control-Allow-Headers', 'X-Schluessel, Content-Type'); r.setHeader('Access-Control-Max-Age', '86400'); }
   if (q.method === 'OPTIONS') { r.writeHead(204); return r.end(); }
   if (teil[0] === 'lebt') return json(r, { hub: VERSION });
+  if (teil[0] === 'koppeln' && q.method === 'POST' && q.headers['x-koppeln'] === '1' && !herkunft) {   // nur die App, keine Webseite
+    let t = ''; q.on('data', b => { t += b; if (t.length > 500) q.destroy(); });
+    return q.on('end', () => { let b = {}; try { b = JSON.parse(t || '{}') || {}; } catch (e) {} Promise.resolve().then(() => koppeln(b)).then(o => json(r, o)).catch(e => { log('Fehler koppeln', e.stack); json(r, { ok: false, fehler: 'Das hat nicht geklappt.' }, 500); }); });
+  }
   // Adressen: /h/<Schlüssel>/…
   const key = q.headers['x-schluessel'] || (teil[0] === 'h' ? teil[1] : ''); if (!key || !gleich(key, TOKEN)) return antwort(r, 403, 'text/html; charset=utf-8', '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font:18px system-ui;background:#0b0d11;color:#eee;padding:30px">Dieser Link gilt nicht mehr. Bitte den QR-Code am Fernseher neu scannen.');
   const w = teil[0] === 'h' ? teil.slice(2) : teil;

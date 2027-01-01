@@ -1,0 +1,115 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>LG Fernbedienung</title>
+<style>
+:root{--bg:#0a0b0e;--fl:#14161c;--li:#2c313c;--tx:#f3f5f9;--gr:#a6adba;--rot:#e31b23;--hr:#ff4a50;--gn:#35d07f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}[hidden]{display:none!important}html,body{height:100%;margin:0}body{background:radial-gradient(90% 50% at 50% 110%,#3a1015 0,#15131a 55%,var(--bg) 100%) fixed;color:var(--tx);font:16px/1.4 Roboto,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:var(--tx);border:1px solid #474d5a;border-radius:14px;background:linear-gradient(#2a2e38,#15171d)}button:disabled{opacity:.5}:focus-visible{outline:3px solid var(--hr);outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;flex:none}.seg{display:flex;flex:1;background:#0c0d11;border:1px solid var(--li);border-radius:14px;padding:4px}.seg button{flex:1;border:0;background:none;border-radius:10px;color:var(--gr);font-weight:600;min-height:40px}.seg button[aria-pressed=true]{background:var(--rot);color:#fff}
+.rund{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;padding:0}.rund svg{width:22px;height:22px}
+#lage{flex:none;text-align:center;font-size:14px;color:var(--gr);padding:0 14px 6px;min-height:26px}#lage::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#737b89;margin-right:8px}#lage.an::before{background:var(--gn)}#lage.f{color:#ffc53a}#lage.f::before{background:#ffc53a}
+main{flex:1;min-height:0;position:relative;overflow:hidden}
+#foto{position:absolute;inset:0;display:flex;justify-content:center}#foto.gross{overflow-y:auto;display:block}#bild{position:relative;height:100%;aspect-ratio:524/1946;touch-action:none;flex:none}#foto.gross #bild{height:auto;width:100%;touch-action:pan-y}#bild img{width:100%;height:100%;display:block;pointer-events:none}#blink{position:absolute;border-radius:99px;background:#ffffff38;box-shadow:0 0 0 2px #fff,0 0 20px #ff4a50;pointer-events:none;opacity:0;transition:opacity .25s}#blink.da{opacity:1;transition:none}
+#einfach{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+#fb{width:228px;flex:none;background:linear-gradient(100deg,#2b2f38,#191b21 30%,#111317 72%,#24272f);border:1px solid #3c4250;border-radius:48px;padding:16px 18px 14px;box-shadow:0 22px 50px #000b,inset 0 2px 2px #ffffff1c;display:grid;gap:9px;justify-items:center;touch-action:none}
+#fb button{border:1px solid #434a58;background:linear-gradient(#31353f,#1d2027);border-radius:16px;font-weight:650;font-size:14px;line-height:1.05;min-height:34px;padding:0;display:grid;place-items:center;position:relative}#fb button.druck{background:#f3f5f9;color:#14171d;border-color:#fff}#fb svg{width:20px;height:20px;pointer-events:none}
+.r3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:100%}.r4{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%}.r2{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%}
+#fb .an{width:42px;height:42px;border-radius:50%;background:linear-gradient(#ee3038,#a81118);border-color:#ff6a70}.kopf{display:flex;justify-content:space-between;align-items:center;width:100%;padding:0 4px}.marke{font-weight:800;font-size:15px}.marke i{font-style:normal;color:var(--hr)}
+.wippe{display:grid;grid-template-rows:1fr auto 1fr;background:#0f1115;border-radius:20px;border:1px solid #333947;text-align:center;font-size:11px;color:var(--gr);overflow:hidden}.wippe button{border:0!important;border-radius:0!important;background:none!important;font-size:19px!important}.wippe button.druck{background:#f3f5f9!important}.saeule{display:grid;gap:7px}
+#kreuz{position:relative;width:168px;height:168px;border-radius:50%;background:#0d0f13;border:1px solid #434a58;box-shadow:inset 0 4px 14px #000}#kreuz button{position:absolute;border:0;background:none;color:#c9cfda;width:52px;height:52px;border-radius:50%}#kreuz [data-t=hoch]{left:57px;top:1px}#kreuz [data-t=runter]{left:57px;bottom:1px}#kreuz [data-t=links]{left:1px;top:57px}#kreuz [data-t=rechts]{right:1px;top:57px}
+#kreuz [data-t=ok]{left:49px;top:49px;width:68px;height:68px;background:linear-gradient(#ee3038,#b9131a);border:3px solid #15171c;color:#fff;font-size:17px;font-weight:800;box-shadow:0 0 0 2px #ff6a70}
+#fb .f{min-height:20px;height:22px;border-radius:11px;border-color:#0006}.fr{background:#e31b23!important}.fg{background:#25a55a!important}.fy{background:#ffc53a!important}.fbl{background:#2f6bff!important}#fb .f.druck{box-shadow:0 0 0 3px #fff}
+#fb .app{font-size:12px;min-height:34px;padding:0 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block}
+#seite{position:fixed;inset:0;background:var(--bg);overflow-y:auto;padding:28px 22px 40px;z-index:5}#seite h1{font-size:27px;line-height:1.2;margin:0 0 8px}#seite p{color:#cfd5df;margin:0 0 16px}#seite img.logo{height:150px;display:block;margin:10px auto 24px}
+.b{display:block;width:100%;min-height:54px;padding:12px 16px;font-weight:650;margin:0 0 12px;text-align:left}.b small{display:block;font-weight:400;color:var(--gr)}.b.rot{background:linear-gradient(#ee3038,#b9131a);border-color:#ff6a70;text-align:center}.b.mitte{text-align:center}
+input{font:inherit;width:100%;min-height:56px;padding:10px 16px;border-radius:14px;border:1px solid #474d5a;background:#0c0d11;color:#fff;margin:0 0 14px;-webkit-user-select:text;user-select:text}input.code{font-size:34px;letter-spacing:.35em;text-align:center}
+.box{border-radius:14px;padding:14px 18px;margin:0 0 16px;background:#2d1518;border:1px solid #a33}.sw{display:flex;align-items:center;gap:16px;background:var(--fl);border:1px solid var(--li);border-radius:14px;padding:14px 16px;margin:0 0 12px;width:100%;text-align:left}.sw div{flex:1}.sw small{display:block;color:var(--gr)}.sw i{width:56px;height:32px;border-radius:16px;background:#4a5160;position:relative;flex:none}.sw i::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}.sw[aria-checked=true] i{background:var(--rot)}.sw[aria-checked=true] i::after{transform:translateX(24px)}
+.dreh{width:44px;height:44px;border:4px solid #3a3f4b;border-top-color:var(--hr);border-radius:50%;margin:30px auto;animation:d 1s linear infinite}@keyframes d{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.dreh{animation-duration:4s}}
+#meld{position:fixed;left:16px;right:16px;bottom:24px;background:#f6f7f9;color:#14171d;border-radius:14px;padding:13px 18px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;text-align:center}#meld.da{opacity:1}
+</style></head><body>
+<header><div class="seg" role="group" aria-label="Ansicht"><button data-a="foto">Original</button><button data-a="einfach">Einfach</button></div><button class="rund" id="zahn" aria-label="Einstellungen"></button></header>
+<div id="lage" role="status"></div>
+<main><div id="foto"><div id="bild" role="group" aria-label="Original-Fernbedienung"><img src="fernbedienung.webp" alt=""><div id="blink"></div></div></div><div id="einfach"><div id="fb"></div></div></main>
+<div id="seite" hidden></div><div id="meld" role="status"></div>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let K=Object.assign({ansicht:'foto',vib:true,gross:false,ip:'',key:'',name:'',macs:[],apps:[]},JSON.parse(Tv.lies()||'{}'));const merke=()=>Tv.merke(JSON.stringify(K));
+let nr=0;const offen={};window.antwort=(i,c,t)=>{const f=offen[i];delete offen[i];if(f)f({c,t})};
+const ruf=(pfad,b,ip,ms)=>new Promise(ok=>{offen[++nr]=ok;Tv.ruf(nr,'http://'+(ip||K.ip)+':8780'+pfad,pfad==='/lebt'||pfad==='/koppeln'?'':K.key,b?JSON.stringify(b):null,ms||2500)}).then(r=>{let j={};try{j=JSON.parse(r.t)}catch(e){}j.code_=r.c;return j});
+const suche=()=>new Promise(ok=>{offen[++nr]=ok;Tv.suche(nr)}).then(r=>r.c?JSON.parse(r.t):null);
+const warte=ms=>new Promise(r=>setTimeout(r,ms));
+function meld(t){$('meld').textContent=t;$('meld').className='da';clearTimeout(meld.u);meld.u=setTimeout(()=>$('meld').className='',3500)}
+// ---------- Stand ----------
+let an=false,vorn=true,uhr=0,pruefNr=0;
+function lage(t,k){$('lage').textContent=t;$('lage').className=k||''}
+async function pruefe(){clearTimeout(uhr);if(!K.key||!vorn)return;const n=++pruefNr;const r=await ruf('/api/fern');if(n!==pruefNr||!K.key)return;
+ if(r.code_===403){lage('Kopplung gilt nicht mehr. Bitte neu verbinden','f');an=false}
+ else if(r.ok){an=r.an!==false;lage(an?K.name+' verbunden':K.name+' ist aus. Ein-Taste dr\u00fccken',an?'an':'');if(JSON.stringify(r.apps)!==JSON.stringify(K.apps)||JSON.stringify(r.macs)!==JSON.stringify(K.macs)){K.apps=r.apps||[];K.macs=r.macs||[];merke();schnell()}}
+ else if(r.code_){an=false;lage('Am Fernseher fehlt das Update auf LG Hub 1.6.0','f')}
+ else{an=false;lage('Fernseher ist aus oder nicht im selben WLAN')}
+ uhr=setTimeout(pruefe,an?15000:5000)}
+window.wach=x=>{vorn=x;if(x)pruefe();else{clearTimeout(uhr);loslassen()}};
+// Neue Adresse nach Router-Neustart: nur Geraete fragen, die sich als LG Hub melden
+async function neuFinden(){const l=await suche()||[];for(const ip of l){const r=await ruf('/api/fern',null,ip);if(r.ok){K.ip=ip;merke();return true}}return false}
+// ---------- Tasten ----------
+const NAME={ein:'Ein und Aus',box:'Receiver ein und aus',liste:'Senderliste',punkte:'Mehr',lauter:'Lauter',leiser:'Leiser',stumm:'Stumm',mikro:'Mikrofon',kplus:'Kanal weiter',kminus:'Kanal zur\u00fcck',home:'Home',zahn:'Einstellungen',hoch:'Hoch',runter:'Runter',links:'Links',rechts:'Rechts',ok:'OK',zurueck:'Zur\u00fcck',guide:'Programm',netflix:'Netflix',quelle:'Eing\u00e4nge',prime:'Prime Video',rot:'Rot',gruen:'Gr\u00fcn',gelb:'Gelb',blau:'Blau',movies:'Movies',play:'Wiedergabe',pause:'Pause',info:'Info'};
+let laeuft=0;
+async function taste(t,wieder){
+ if(!wieder&&K.vib)Tv.tipp();
+ if(t==='mikro')return meld('Sprechen geht nur mit der echten Fernbedienung.');
+ if(t==='box')return meld('Diese Taste steuert einen Receiver und geht nur an der echten Fernbedienung.');
+ if(!K.key)return start();
+ if(t==='ein'&&!an)return wecken();
+ if(wieder&&laeuft)return;laeuft++;const r=await ruf('/api/taste',{t});laeuft--;
+ if(r.ok){if(t==='ein'){lage(K.name+' schaltet um');clearTimeout(uhr);uhr=setTimeout(pruefe,4000)}return}
+ if(r.fehler)return meld(r.fehler);pruefe()}
+async function wecken(){const l=await ruf('/api/fern');if(l.ok){await ruf('/api/taste',{t:'ein'});an=true;return pruefe()}lage('Fernseher wird geweckt');clearTimeout(uhr);for(let i=0;i<8;i++){Tv.wecke(K.macs.join(','));await warte(1500);const r=await ruf('/lebt',null,null,1200);if(r.hub)return pruefe()}if(await neuFinden())return pruefe();lage('Der Fernseher ist nicht angegangen','f');meld('Am Fernseher muss "TV \u00fcber WLAN einschalten" erlaubt sein.');uhr=setTimeout(pruefe,6000)}
+const HALTEN=/^(hoch|runter|links|rechts|lauter|leiser|kplus|kminus)$/;let halt=0;
+function loslassen(){clearTimeout(halt);halt=0}
+function halte(t){loslassen();if(HALTEN.test(t))halt=setTimeout(function w(){taste(t,true);halt=setTimeout(w,120)},450)}
+// Original: Mitte x, y und Breite, Hoehe auf dem Foto (524 x 1946)
+const P=[['ein',174,148,90,90],['box',364,148,100,80],['z1',151,252,112,62],['z2',266,248,112,62],['z3',383,250,112,62],['z4',148,332,112,62],['z5',266,330,112,62],['z6',383,332,112,62],['z7',146,410,112,62],['z8',264,408,112,62],['z9',383,410,112,62],['liste',144,498,112,62],['z0',264,495,112,62],['punkte',384,498,112,62],['lauter',134,608,96,90],['stumm',262,608,92,92],['kplus',392,615,96,80],['leiser',132,757,96,52],['mikro',259,770,100,136],['kminus',392,757,96,80],['home',106,852,108,66],['zahn',418,852,108,66],['zurueck',96,1268,108,66],['guide',418,1272,108,66],['netflix',106,1375,112,68],['quelle',256,1366,104,104],['prime',406,1378,112,68],['rot',104,1480,78,48],['gruen',204,1482,78,48],['gelb',308,1482,78,48],['blau',409,1482,78,48],['movies',133,1576,104,58],['play',256,1582,104,58],['pause',376,1580,104,58]],RAD=[261,1060,184,84];
+const treffer=(x,y)=>{const a=x-RAD[0],b=y-RAD[1],d=Math.hypot(a,b);if(d<RAD[3])return['ok',RAD[0],RAD[1],150,150];if(d<RAD[2]+4){const t=Math.abs(a)>Math.abs(b)?(a>0?'rechts':'links'):(b>0?'runter':'hoch');const u={rechts:[1,0],links:[-1,0],hoch:[0,-1],runter:[0,1]}[t];return[t,RAD[0]+u[0]*137,RAD[1]+u[1]*137,76,76]}
+ let best=null,w=30;for(const p of P){const e=Math.hypot(Math.max(0,Math.abs(x-p[1])-p[3]/2),Math.max(0,Math.abs(y-p[2])-p[4]/2));if(e<w){w=e;best=p}}return best};
+function leuchte(p){const b=$('blink').style;b.left=(p[1]-p[3]/2)/5.24+'%';b.top=(p[2]-p[4]/2)/19.46+'%';b.width=p[3]/5.24+'%';b.height=p[4]/19.46+'%';$('blink').className='da';clearTimeout(leuchte.u);leuchte.u=setTimeout(()=>$('blink').className='',140)}
+const B=$('bild');let griff=null;
+const ort=e=>{const r=B.getBoundingClientRect();return[(e.clientX-r.left)/r.width*524,(e.clientY-r.top)/r.height*1946]};
+B.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;const p=treffer(...ort(e));if(!p){griff=null;return}griff={p,y:e.clientY,rad:false,da:false};
+ if(p[0]==='ok'){B.setPointerCapture(e.pointerId);return}
+ if(!K.gross){griff.da=true;leuchte(p);taste(p[0]);halte(p[0])}else if(HALTEN.test(p[0]))halt=setTimeout(function w(){griff&&(griff.da=true);leuchte(p);taste(p[0],true);halt=setTimeout(w,120)},450)});
+B.addEventListener('pointermove',e=>{if(!griff||griff.p[0]!=='ok'||!e.isPrimary)return;const d=e.clientY-griff.y;if(Math.abs(d)>24){griff.y=e.clientY;griff.rad=true;const t=d>0?'runter':'hoch';if(K.vib)Tv.tipp();taste(t,true)}});
+B.addEventListener('pointerup',e=>{loslassen();if(!griff||!e.isPrimary)return;const g=griff;griff=null;if(!g.da&&!g.rad){leuchte(g.p);taste(g.p[0])}});B.addEventListener('pointercancel',()=>{loslassen();griff=null});
+// Einfach: die Fernbedienung aus dem Emulator
+const S={ein:'M12 3v8M6.500 6.500a8 8 0 1 0 11 0',haus:'M3 11.500l9-8 9 8M5.500 9.500v11h13v-11',zahn:'M12 8.500a3.500 3.500 0 1 0 .01 0zM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100',zur:'M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3',stumm:'M4 9.500v5h4l5 4v-13l-5 4zM17 9.500l5 5M22 9.500l-5 5',quelle:'M3 6h18v12H3zM8 12h7M12 9l3 3-3 3',info:'M12 11v6M12 7h.01M12 3a9 9 0 1 0 .01 0z',liste:'M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11',hoch:'M6 14l6-6 6 6',runter:'M6 10l6 6 6-6',links:'M14 6l-6 6 6 6',rechts:'M10 6l6 6-6 6',spiel:'M8 5l11 7-11 7z',pause:'M8 5v14M16 5v14',guide:'M3 5h18v14H3zM3 10h18M9 10v9'};
+const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${S[n]}"/></svg>`,kn=(t,x,c,n)=>`<button data-t="${t}" class="${c||''}" aria-label="${n||NAME[t]||('Ziffer '+t.slice(1))}">${x}</button>`;
+$('zahn').innerHTML=svg('zahn');
+$('fb').innerHTML=`<div class="kopf">${kn('ein',svg('ein'),'an')}<div class="marke">LAG<i>|</i>ZER\u00d8</div>${kn('quelle',svg('quelle'),'rund').replace('<button','<button style="width:42px;height:42px;border-radius:50%"')}</div>
+<div class="r3">${[1,2,3,4,5,6,7,8,9].map(i=>kn('z'+i,i)).join('')}${kn('liste',svg('liste'))}${kn('z0',0)}${kn('info',svg('info'))}</div>
+<div class="r3"><div class="wippe">${kn('lauter','+')}<span>Laut</span>${kn('leiser','\u2212')}</div><div class="saeule">${kn('stumm',svg('stumm'))}${kn('guide',svg('guide'))}</div><div class="wippe">${kn('kplus',svg('hoch'))}<span>Kanal</span>${kn('kminus',svg('runter'))}</div></div>
+<div class="r2">${kn('home',svg('haus'))}${kn('zahn',svg('zahn'))}</div>
+<div id="kreuz">${['hoch','runter','links','rechts'].map(x=>kn(x,svg(x))).join('')}${kn('ok','OK')}</div>
+<div class="r3">${kn('zurueck',svg('zur'))}${kn('play',svg('spiel'))}${kn('pause',svg('pause'))}</div>
+<div class="r4">${kn('rot','','f fr')}${kn('gruen','','f fg')}${kn('gelb','','f fy')}${kn('blau','','f fbl')}</div><div class="r2" id="schnell"></div>`;
+function schnell(){$('schnell').innerHTML=K.apps.map(a=>kn('app:'+a.id,esc(a.name),'app',esc(a.name))).join('');passe()}
+$('fb').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-t]');if(!b||!e.isPrimary)return;b.classList.add('druck');setTimeout(()=>b.classList.remove('druck'),140);taste(b.dataset.t);halte(b.dataset.t)});
+for(const x of['pointerup','pointercancel'])$('fb').addEventListener(x,loslassen);
+$('fb').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b&&e.detail===0)taste(b.dataset.t)});
+function passe(){const e=$('einfach'),f=$('fb');if(!e.clientHeight)return;f.style.transform=`scale(${Math.min((e.clientHeight-12)/f.offsetHeight,(e.clientWidth-20)/228)})`}addEventListener('resize',passe);
+function zeig(){document.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===K.ansicht));$('foto').hidden=K.ansicht!=='foto';$('einfach').hidden=K.ansicht==='foto';$('foto').classList.toggle('gross',K.gross);passe()}
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{K.ansicht=b.dataset.a;merke();zeig()});
+// ---------- Seiten ----------
+let pflicht=false;const Q=$('seite');
+function seite(h,muss){pflicht=!!muss;Q.innerHTML=h;Q.hidden=false;Q.scrollTop=0}
+const zu=()=>{Q.hidden=true;Q.innerHTML=''};window.zurueckTaste=()=>{if(Q.hidden||pflicht)return false;if(K.key){zu();pruefe()}else start();return true};
+const logo='<img class="logo" src="fernbedienung.webp" alt="">';
+function start(){seite(logo+`<h1>Mit dem Fernseher verbinden</h1><p>Der Fernseher muss an sein und das Handy im selben WLAN. Der LG Hub muss darauf installiert sein.</p><button class="b rot" id="s1">Fernseher suchen</button><button class="b mitte" id="s2">Adresse selbst eingeben</button>`,true);$('s1').onclick=suchen;$('s2').onclick=()=>hand()}
+async function suchen(){seite('<h1>Fernseher wird gesucht</h1><p>Das dauert ein paar Sekunden.</p><div class="dreh"></div>');const l=await suche();if(!Q.querySelector('.dreh'))return;
+ if(l===null)return hand('Das Handy ist in keinem WLAN. Bitte WLAN einschalten und noch einmal suchen.');if(!l.length)return hand('Kein Fernseher gefunden. Ist er an und im selben WLAN? Ein VPN am Handy bitte kurz ausschalten.');if(l.length===1)return koppeln(l[0]);
+ seite('<h1>Welcher ist es?</h1>'+l.map(ip=>`<button class="b" data-ip="${ip}">LG Hub<small>${ip}</small></button>`).join(''));Q.querySelectorAll('[data-ip]').forEach(b=>b.onclick=()=>koppeln(b.dataset.ip))}
+function hand(f){seite(`<h1>Adresse eingeben</h1>${f?`<div class="box">${f}</div>`:''}<p>Die Adresse steht am Fernseher unter Einstellungen, Verbindung, WLAN, Erweitert. Sie sieht aus wie 192.168.0.20.</p><input id="ip" inputmode="decimal" placeholder="192.168." aria-label="Adresse des Fernsehers"><button class="b rot" id="h1">Verbinden</button><button class="b mitte" id="h2">Noch einmal suchen</button>`);$('h2').onclick=suchen;$('h1').onclick=()=>{const ip=$('ip').value.trim().replace(/,/g,'.');if(/^(\d{1,3}\.){3}\d{1,3}$/.test(ip))koppeln(ip);else hand('Die Adresse stimmt so nicht. Es sind vier Zahlen mit Punkten dazwischen.')}}
+async function koppeln(ip){seite('<h1>Verbindung wird aufgebaut</h1><div class="dreh"></div>');const r=await ruf('/koppeln',{},ip);if(!Q.querySelector('.dreh'))return;
+ if(!r.ok)return hand(r.fehler||(r.code_?'Der LG Hub auf dem Fernseher ist zu alt. Bitte am PC im Studio auf Version 1.6.0 aktualisieren.':'Unter '+ip+' antwortet kein LG Hub.'));code(ip)}
+function code(ip,f){seite(`<h1>Code eingeben</h1><p>Oben rechts am Fernseher steht jetzt ein Code mit vier Ziffern.</p>${f?`<div class="box">${esc(f)}</div>`:''}<input class="code" id="co" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Code vom Fernseher"><button class="b mitte" id="c2">Code noch einmal zeigen</button>`);$('co').focus();$('c2').onclick=()=>koppeln(ip);$('co').oninput=async()=>{const c=$('co').value.replace(/\D/g,'');if(c.length<4)return;$('co').disabled=true;const r=await ruf('/koppeln',{code:c},ip);if(!r.ok)return code(ip,r.fehler||'Der Fernseher antwortet nicht.');Object.assign(K,{ip,key:r.schluessel,name:r.name,macs:r.macs,apps:r.apps});merke();zu();schnell();zeig();pruefe();meld('Verbunden.')}}
+const schalter=(k,t,u)=>`<button class="sw" role="switch" aria-checked="${!!K[k]}" data-s="${k}"><div><b>${t}</b><small>${u}</small></div><i></i></button>`;
+function einst(){seite(`<h1>Einstellungen</h1><p>${K.key?esc(K.name)+', '+K.ip:'Noch nicht verbunden'}</p>${schalter('vib','Vibrieren','Kurzes Signal bei jedem Tastendruck')}${schalter('gross','Original gro\u00df zeigen','F\u00fcllt die Breite, du wischst hoch und runter')}<button class="b" id="e1">Fernseher neu verbinden<small>Zum Beispiel nach einem neuen Router</small></button><button class="b rot" id="e2">Fertig</button><p style="font-size:14px;color:var(--gr);text-align:center">Auf dem Rad in der Mitte: tippen ist OK, wischen bl\u00e4ttert.<br>LAGZERO LG Fernbedienung 1.0.0</p>`);Q.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{K[b.dataset.s]=!K[b.dataset.s];b.setAttribute('aria-checked',K[b.dataset.s]);merke();zeig()});$('e1').onclick=suchen;$('e2').onclick=()=>{zu();if(!K.key)start()}}
+$('zahn').onclick=einst;
+zeig();schnell();if(K.key)pruefe().then(async()=>{if(!an&&K.key&&!/403|Update/.test($('lage').textContent)&&!(await ruf('/lebt')).hub&&await neuFinden())pruefe()});else start();
+</script></body></html>

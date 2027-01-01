@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/logo.png" width="110" alt="Logo von LAGZERO LG Hub"></p>
 <h1 align="center">LAGZERO LG Hub</h1>
-<p align="center">Eigene, werbefreie Oberfläche für einen gerooteten LG-Fernseher (webOS).<br>Mit Studio und Emulator für Windows. Version 1.5.0 · von Adem Tasdemir</p>
+<p align="center">Eigene, werbefreie Oberfläche für einen gerooteten LG-Fernseher (webOS).<br>Mit Studio und Emulator für Windows. Version 1.6.0 · von Adem Tasdemir</p>
 
 ![LG Hub: Das Fernsehbild läuft weiter, darüber liegt die Uhr, unten die Leiste](docs/bilder/leiste.jpg)
 
@@ -51,6 +51,18 @@ Der Emulator lädt genau die App, die auch auf den Fernseher kommt.
 **6.** Telnet im Homebrew Channel wieder ausschalten. Es hat kein Passwort und wird nicht mehr gebraucht.
 
 Meldet Windows einen unbekannten Herausgeber: „Weitere Informationen“, dann „Trotzdem ausführen“. Ausführlich steht alles in [`docs/Anleitung.html`](docs/Anleitung.html).
+
+## Handy als Fernbedienung
+
+Die App **`LAGZERO.LG.Fernbedienung.apk`** (Android 8 oder neuer) steuert den Fernseher direkt im WLAN, ohne PC. Zwei Ansichten: die Original-Fernbedienung und eine einfache.
+
+1. APK am Handy laden, antippen und die Installation erlauben.
+2. "Fernseher suchen" antippen. Der Fernseher zeigt oben rechts einen Code mit vier Ziffern.
+3. Code eingeben, fertig. Die Kopplung bleibt gespeichert.
+
+![Handy-App mit beiden Ansichten](docs/bilder/handy.jpg)
+
+Eigene Tastenbelegungen aus dem Studio gelten auch am Handy. Einschalten geht nur, wenn am Fernseher "TV per WLAN einschalten" erlaubt ist. Mikrofon und Receiver-Taste gehen nicht. Gebaut wird die App mit `handy/bauen.ps1`.
 
 ## Was der Hub kann
 
