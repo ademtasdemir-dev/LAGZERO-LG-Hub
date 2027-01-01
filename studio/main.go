@@ -33,7 +33,7 @@ var web embed.FS
 var ipk []byte
 
 const (
-	version = "1.3.0"
+	version = "1.4.0"
 	app     = "/media/developer/apps/usr/palm/applications/de.lagzero.lghub"
 	daten   = "/var/lib/webosbrew/lagzero-lghub"
 )
@@ -385,6 +385,9 @@ func dienst(name string, senden any, ziel any) error {
 
 type Konf struct {
 	HomeTaste bool `json:"homeTaste"`
+	Begruessung struct {
+		Klang string `json:"klang"`
+	} `json:"begruessung"`
 	Autostart bool `json:"autostart"`
 }
 type Antwort struct {
@@ -646,19 +649,33 @@ func aufgabe(n string, p map[string]string) (any, error) {
 		var d struct {
 			Konf Konf `json:"konf"`
 		}
-		return M{"d": &d}, func() error {
-			if err := dienst("daten", nil, &d); err != nil {
-				return err
-			}
-			return nil
-		}()
-	case "setzen":
-		if p["name"] != "hometaste" && p["name"] != "autostart" {
-			return nil, errors.New("Unbekannt")
+		var st struct {
+			An bool `json:"an"`
 		}
-		var a Antwort
-		if err := dienst(p["name"], map[string]bool{"an": p["an"] == "ja"}, &a); err != nil {
+		if err := dienst("daten", nil, &d); err != nil {
 			return nil, err
+		}
+		st.An = true
+		_ = dienst("starttonlies", nil, &st)
+		return M{"d": &d, "startton": st.An}, nil
+	case "setzen":
+		var a Antwort
+		an := p["an"] == "ja"
+		switch p["name"] {
+		case "hometaste", "autostart", "startton":
+			if err := dienst(p["name"], map[string]bool{"an": an}, &a); err != nil {
+				return nil, err
+			}
+		case "begklang":
+			kl := "aus"
+			if an {
+				kl = "normal"
+			}
+			if err := dienst("speichern", map[string]any{"begruessung": map[string]string{"klang": kl}}, &a); err != nil {
+				return nil, err
+			}
+		default:
+			return nil, errors.New("Unbekannt")
 		}
 		if !a.Ok {
 			return nil, errors.New(a.Fehler)

@@ -2,7 +2,7 @@
 // Er liest Sender und Apps, merkt sich die Einstellungen, liefert die Handy-/PC-Seite und startet den Hub nach dem Einschalten.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process'), os = require('os'), url = require('url');
-const VERSION = '1.3.0', APP = 'de.lagzero.lghub', PORT = Number(process.env.HUB_PORT) || 8780;
+const VERSION = '1.4.0', APP = 'de.lagzero.lghub', PORT = Number(process.env.HUB_PORT) || 8780;
 const TEST = process.env.HUB_TEST || '';                     // Ordner mit Testdaten: dann ohne Fernseher
 const DATEN = process.env.HUB_DATEN || '/var/lib/webosbrew/lagzero-lghub';
 const HIER = __dirname, APPDIR = path.dirname(HIER);
@@ -209,6 +209,8 @@ const API = {
   pin: (q, b) => { if (!K.pin.an || !K.pin.hash) return { ok: true }; if (Date.now() < sperre) return { ok: false, warten: Math.ceil((sperre - Date.now()) / 1000) }; const g = gleich(pinHash(S(b.pin, 8), K.pin.salz), K.pin.hash); if (g) fehlversuche = 0; else if (++fehlversuche >= 5) { fehlversuche = 0; sperre = Date.now() + 60000; } return { ok: g }; },
   pinsetzen: (q, b) => { if (b.an === false) { K.pin = { an: false, salz: '', hash: '' }; } else { if (!/^\d{4}$/.test(b.pin)) return { ok: false, fehler: 'Die PIN hat vier Ziffern.' }; const s = crypto.randomBytes(8).toString('hex'); K.pin = { an: true, salz: s, hash: pinHash(b.pin, s) }; } speichere(); return { ok: true, konf: oeffentlich() }; },
   hometaste: (q, b) => { if (b.an && !hookDa()) return { ok: false, fehler: 'Dafür fehlt „LG Input Hook“ aus dem Homebrew Channel.' }; const an = homeTaste(!!b.an); K.homeTaste = an; speichere(); return { ok: an === !!b.an, konf: oeffentlich() }; },
+  starttonlies: () => luna('com.webos.service.settings/getSystemSettings', { category: 'sound', keys: ['startupSound'] }, 4000).then(r => ({ ok: !!(r && r.returnValue), an: !(r && r.settings && r.settings.startupSound === 'off') })),
+  startton: (q, b) => luna('com.webos.service.settings/setSystemSettings', { category: 'sound', settings: { startupSound: b.an ? 'on' : 'off' } }, 4000).then(r => { const ok = !!(r && r.returnValue); if (ok) log('Startmelodie des Fernsehers', b.an ? 'an' : 'aus'); return ok ? { ok: true } : { ok: false, fehler: 'Der Fernseher hat die Einstellung nicht angenommen.' }; }),
   autostart: (q, b) => { K.autostart = !!b.an; speichere(); return { ok: true, konf: oeffentlich() }; },
   klang: (q, b) => b.an ? klangAn() : { spielen: false },
   aufraeumen: () => aufraeumen().then(l => ({ ok: true, zu: l.join(', ') })),
