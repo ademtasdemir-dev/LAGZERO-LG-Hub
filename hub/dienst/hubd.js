@@ -2,7 +2,7 @@
 // Er liest Sender und Apps, merkt sich die Einstellungen, liefert die Handy-/PC-Seite und startet den Hub nach dem Einschalten.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process'), os = require('os'), url = require('url');
-const VERSION = '1.2.0', APP = 'de.lagzero.lghub', PORT = Number(process.env.HUB_PORT) || 8780;
+const VERSION = '1.3.0', APP = 'de.lagzero.lghub', PORT = Number(process.env.HUB_PORT) || 8780;
 const TEST = process.env.HUB_TEST || '';                     // Ordner mit Testdaten: dann ohne Fernseher
 const DATEN = process.env.HUB_DATEN || '/var/lib/webosbrew/lagzero-lghub';
 const HIER = __dirname, APPDIR = path.dirname(HIER);
@@ -41,7 +41,7 @@ const STANDARD = {
   pin: { an: false, salz: '', hash: '' },
   leiste: { zeit: 20, apps: ['youtube.leanback.v4', 'netflix', 'com.disney.disneyplus-prod', 'amazon', 'org.xbmc.kodi', 'com.wbd.stream', 'com.netrtl.tvnow', 'joyn', 'ard.mediathek', 'com.3827031.168353', 'lg.exxen.com', 'tv.stremioorigin.app'] },
   sender: { verschluesselte: true, liste: 'fav', letzter: '' },
-  speicher: { auto: false, putzen: true }, listen: [], versteckt: [], eigene: [], belegt: {}, autostart: true, homeTaste: false, eingerichtet: false
+  speicher: { auto: false, putzen: true, zu: false }, listen: [], versteckt: [], eigene: [], belegt: {}, autostart: true, homeTaste: false, eingerichtet: false
 };
 const CONF = path.join(DATEN, 'einstellungen.json'); let K, stand = 1, warter = [], vorne = '';
 function mische(a, b) { if (Array.isArray(a) || a === null || typeof a !== 'object') return b === undefined ? a : b; const o = {}; Object.keys(a).forEach(k => o[k] = mische(a[k], b && b[k])); if (b) Object.keys(b).forEach(k => { if (!(k in o)) o[k] = b[k]; }); return o; }
@@ -61,7 +61,7 @@ function uebernimm(n) {
   if (n.begruessung) { if ('an' in n.begruessung) K.begruessung.an = !!n.begruessung.an; if ('klang' in n.begruessung) K.begruessung.klang = eins(n.begruessung.klang, ['aus', 'leise', 'normal', 'laut'], K.begruessung.klang); }
   if (n.leiste) { if ('zeit' in n.leiste) K.leiste.zeit = zahl(n.leiste.zeit, 5, 600, K.leiste.zeit); if ('apps' in n.leiste) K.leiste.apps = L(n.leiste.apps, 40).map(x => S(x, 120)); }
   if (n.sender) { if ('verschluesselte' in n.sender) K.sender.verschluesselte = !!n.sender.verschluesselte; if ('liste' in n.sender) K.sender.liste = S(n.sender.liste, 40); if ('letzter' in n.sender) K.sender.letzter = S(n.sender.letzter, 80); }
-  if (n.speicher) ['auto', 'putzen'].forEach(k => { if (k in n.speicher) K.speicher[k] = !!n.speicher[k]; });
+  if (n.speicher) ['auto', 'putzen', 'zu'].forEach(k => { if (k in n.speicher) K.speicher[k] = !!n.speicher[k]; });
   if (n.eigene) K.eigene = L(n.eigene, 200).map(e => ({ id: /^e[0-9a-z]{1,16}$/.test(e.id) ? e.id : 'e' + crypto.randomBytes(5).toString('hex'), name: S(e.name, 60), art: eins(e.art, ['stream', 'youtube', 'app'], 'stream'), wert: S(e.wert, 1500) })).filter(e => e.name && pruefQuelle(e.art, e.wert));
   if (n.belegt) { const o = {}; Object.keys(n.belegt).slice(0, 500).forEach(k => { const b = n.belegt[k] || {}, a = eins(b.art, ['stream', 'youtube', 'app'], ''); if (a && pruefQuelle(a, S(b.wert, 1500))) o[S(k, 80)] = { art: a, wert: S(b.wert, 1500) }; }); K.belegt = o; }
   if (n.versteckt) K.versteckt = L(n.versteckt, 3000).map(x => S(x, 80));
@@ -139,6 +139,14 @@ function aufraeumen(aus) {
 /** Knapp heißt: unter 260 MB verfügbar oder die Auslagerung ist zu zwei Dritteln voll. */
 function knapp() { try { const m = {}; fs.readFileSync('/proc/meminfo', 'utf8').replace(/^(\w+):\s+(\d+)/gm, (a, k, v) => { m[k] = Number(v) / 1024; }); return m.MemAvailable < 260 || m.SwapFree < m.SwapTotal / 3; } catch (e) { return false; } }
 let raumU = 0; function raumWache() { clearTimeout(raumU); if (K.speicher.auto && vorne === APP) raumU = setTimeout(() => { if (K.speicher.auto && vorne === APP && knapp()) aufraeumen(); }, 20000); }
+
+/** Beim Verlassen einer App (zurück zum LG Hub oder zum LG-Startbildschirm) wird sie beendet. LG-Apps, Homebrew, Eingänge und Live-TV bleiben. */
+const GESCHUETZT = /^(com\.(webos|palm|lge)\.|org\.webosbrew\.)/; let zuU = 0;
+function verlassen(alt, neu) {
+  clearTimeout(zuU); if (TEST || !K.speicher.zu || !alt || alt === APP || alt === neu || GESCHUETZT.test(alt)) return;
+  if (neu !== APP && !/^com\.webos\.app\.(home|fullhome)$/.test(neu)) return;
+  zuU = setTimeout(() => { if (vorne !== neu) return; luna('com.webos.applicationManager/closeByAppId', { id: alt }, 4000).then(a => { if (a && a.returnValue) log('App beim Verlassen geschlossen:', (apps.find(x => x.id === alt) || {}).name || alt); }); }, 1500);
+}
 
 // ---------- Home-Taste ----------
 /** Home-Taste über LG Input Hook. Alle anderen Belegungen bleiben unangetastet, vorher wird gesichert. */
@@ -266,6 +274,6 @@ server.on('error', e => { log('Netz:', e.message); process.exit(1); });
 server.listen(PORT, () => {
   log('LG Hub Dienst', VERSION, 'auf Port', PORT);
   if (K.homeTaste && hookDa()) homeTaste(true);
-  wache(); horch('com.webos.service.audio/master/getVolume', { subscribe: true }, j => tonNeu(j.volumeStatus)); horch('com.webos.applicationManager/getForegroundAppInfo', { subscribe: true }, j => { if (typeof j.appId !== 'string' || j.appId === vorne) return; vorne = j.appId; wecke(); raumWache(); }); anfang(0); (function versuch(n) { ladeSender(true).then(() => { if (!sender.length && n < 20) setTimeout(() => versuch(n + 1), 5000); }); })(0); ladeApps(true);
+  wache(); horch('com.webos.service.audio/master/getVolume', { subscribe: true }, j => tonNeu(j.volumeStatus)); horch('com.webos.applicationManager/getForegroundAppInfo', { subscribe: true }, j => { if (typeof j.appId !== 'string' || j.appId === vorne) return; const alt = vorne; vorne = j.appId; wecke(); raumWache(); verlassen(alt, vorne); }); anfang(0); (function versuch(n) { ladeSender(true).then(() => { if (!sender.length && n < 20) setTimeout(() => versuch(n + 1), 5000); }); })(0); ladeApps(true);
 });
 }
