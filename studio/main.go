@@ -33,7 +33,7 @@ var web embed.FS
 var ipk []byte
 
 const (
-	version = "1.4.0"
+	version = "1.5.0"
 	app     = "/media/developer/apps/usr/palm/applications/de.lagzero.lghub"
 	daten   = "/var/lib/webosbrew/lagzero-lghub"
 )
@@ -384,7 +384,7 @@ func dienst(name string, senden any, ziel any) error {
 }
 
 type Konf struct {
-	HomeTaste bool `json:"homeTaste"`
+	HomeTaste   bool `json:"homeTaste"`
 	Begruessung struct {
 		Klang string `json:"klang"`
 	} `json:"begruessung"`
@@ -681,6 +681,30 @@ func aufgabe(n string, p map[string]string) (any, error) {
 			return nil, errors.New(a.Fehler)
 		}
 		return M{}, nil
+	case "tasten":
+		var t any
+		if err := dienst("tastenlies", nil, &t); err != nil {
+			return nil, err
+		}
+		var d struct {
+			Apps []struct {
+				ID   string `json:"id"`
+				Name string `json:"name"`
+			} `json:"apps"`
+		}
+		if err := dienst("daten", nil, &d); err != nil {
+			return nil, err
+		}
+		return M{"t": t, "apps": d.Apps}, nil
+	case "tastesetzen":
+		var x any
+		return M{"r": &x}, dienst("tastesetzen", map[string]string{"code": p["code"], "ziel": p["ziel"]}, &x)
+	case "tastenzurueck":
+		var x any
+		return M{"r": &x}, dienst("tastenzurueck", map[string]string{}, &x)
+	case "tastelernen":
+		var x any
+		return M{"r": &x}, dienst("tastelernen", map[string]string{"id": p["id"]}, &x)
 	case "updates":
 		var x any
 		return M{"u": &x}, dienst("updates", nil, &x)
@@ -728,6 +752,12 @@ func main() {
 		if r.URL.Path == "/logo.png" {
 			f, _ := web.ReadFile("web/logo.png")
 			w.Header().Set("Content-Type", "image/png")
+			w.Write(f)
+			return
+		}
+		if r.URL.Path == "/fernbedienung.webp" {
+			f, _ := web.ReadFile("web/fernbedienung.webp")
+			w.Header().Set("Content-Type", "image/webp")
 			w.Write(f)
 			return
 		}

@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/logo.png" width="110" alt="Logo von LAGZERO LG Hub"></p>
 <h1 align="center">LAGZERO LG Hub</h1>
-<p align="center">Eigene, werbefreie Oberfläche für einen gerooteten LG-Fernseher (webOS).<br>Mit Studio und Emulator für Windows. Version 1.4.0 · von Adem Tasdemir</p>
+<p align="center">Eigene, werbefreie Oberfläche für einen gerooteten LG-Fernseher (webOS).<br>Mit Studio und Emulator für Windows. Version 1.5.0 · von Adem Tasdemir</p>
 
 ![LG Hub: Das Fernsehbild läuft weiter, darüber liegt die Uhr, unten die Leiste](docs/bilder/leiste.jpg)
 

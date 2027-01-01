@@ -2,7 +2,7 @@
 // Er liest Sender und Apps, merkt sich die Einstellungen, liefert die Handy-/PC-Seite und startet den Hub nach dem Einschalten.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process'), os = require('os'), url = require('url');
-const VERSION = '1.4.0', APP = 'de.lagzero.lghub', PORT = Number(process.env.HUB_PORT) || 8780;
+const VERSION = '1.5.0', APP = 'de.lagzero.lghub', PORT = Number(process.env.HUB_PORT) || 8780;
 const TEST = process.env.HUB_TEST || '';                     // Ordner mit Testdaten: dann ohne Fernseher
 const DATEN = process.env.HUB_DATEN || '/var/lib/webosbrew/lagzero-lghub';
 const HIER = __dirname, APPDIR = path.dirname(HIER);
@@ -141,6 +141,7 @@ function knapp() { try { const m = {}; fs.readFileSync('/proc/meminfo', 'utf8').
 let raumU = 0; function raumWache() { clearTimeout(raumU); if (K.speicher.auto && vorne === APP) raumU = setTimeout(() => { if (K.speicher.auto && vorne === APP && knapp()) aufraeumen(); }, 20000); }
 
 /** Beim Verlassen einer App (zurück zum LG Hub oder zum LG-Startbildschirm) wird sie beendet. LG-Apps, Homebrew, Eingänge und Live-TV bleiben. */
+const TASTENCODE = path.join(DATEN, 'tastencodes.json'), TASTENSTANDARD = { netflix: 1037, movies: 1083, prime: 1038, rot: 398, gruen: 399, gelb: 400, blau: 401, guide: 362, play: 207, pause: 119 };
 const GESCHUETZT = /^(com\.(webos|palm|lge)\.|org\.webosbrew\.)/; let zuU = 0;
 function verlassen(alt, neu) {
   clearTimeout(zuU); if (TEST || !K.speicher.zu || !alt || alt === APP || alt === neu || GESCHUETZT.test(alt)) return;
@@ -209,6 +210,36 @@ const API = {
   pin: (q, b) => { if (!K.pin.an || !K.pin.hash) return { ok: true }; if (Date.now() < sperre) return { ok: false, warten: Math.ceil((sperre - Date.now()) / 1000) }; const g = gleich(pinHash(S(b.pin, 8), K.pin.salz), K.pin.hash); if (g) fehlversuche = 0; else if (++fehlversuche >= 5) { fehlversuche = 0; sperre = Date.now() + 60000; } return { ok: g }; },
   pinsetzen: (q, b) => { if (b.an === false) { K.pin = { an: false, salz: '', hash: '' }; } else { if (!/^\d{4}$/.test(b.pin)) return { ok: false, fehler: 'Die PIN hat vier Ziffern.' }; const s = crypto.randomBytes(8).toString('hex'); K.pin = { an: true, salz: s, hash: pinHash(b.pin, s) }; } speichere(); return { ok: true, konf: oeffentlich() }; },
   hometaste: (q, b) => { if (b.an && !hookDa()) return { ok: false, fehler: 'Dafür fehlt „LG Input Hook“ aus dem Homebrew Channel.' }; const an = homeTaste(!!b.an); K.homeTaste = an; speichere(); return { ok: an === !!b.an, konf: oeffentlich() }; },
+  tastenlies: () => ({ ok: true, codes: Object.assign({}, TASTENSTANDARD, lies(TASTENCODE, {}) || {}), belegt: lies(TASTEN, {}) || {} }),
+  tastesetzen: (q, b) => {
+    const code = parseInt(b.code, 10), ziel = String(b.ziel || '');
+    if (!(code > 0)) return { ok: false, fehler: 'Diese Taste ist noch nicht angelernt.' };
+    if (code === 773) return { ok: false, fehler: 'Die Home-Taste stellst du unter "Home-Taste und Autostart" ein.' };
+    if (ziel && !/^[A-Za-z0-9._-]{2,120}$/.test(ziel)) return { ok: false, fehler: 'Unbekanntes Ziel.' };
+    if (TEST) return { ok: true, belegt: {} };
+    const da = fs.existsSync(TASTEN), t = da ? lies(TASTEN, null) : {};
+    if (t === null) return { ok: false, fehler: 'Die Tastenbelegung ist unlesbar, ich habe nichts ge\u00e4ndert.' };
+    if (da) { const s = path.join(DATEN, 'tasten-vor-studio.json'); if (!fs.existsSync(s)) fs.copyFileSync(TASTEN, s); }
+    if (ziel) t[code] = { action: 'launch', id: ziel }; else delete t[code];
+    try { fs.mkdirSync(path.dirname(TASTEN)); } catch (e) {}
+    fs.writeFileSync(TASTEN, JSON.stringify(t)); log('Taste', code, ziel ? 'auf ' + ziel : 'frei');
+    return { ok: true, belegt: t };
+  },
+  tastenzurueck: () => {
+    const alt = lies(path.join(DATEN, 'tasten-vor-studio.json'), null), t = lies(TASTEN, {}) || {};
+    if (!alt) return { ok: false, fehler: 'Hier wurde noch nichts ge\u00e4ndert, es gibt nichts zur\u00fcckzusetzen.' };
+    if (t['773']) alt['773'] = t['773']; else delete alt['773'];
+    if (!TEST) fs.writeFileSync(TASTEN, JSON.stringify(alt)); log('Tastenbelegung zur\u00fcckgesetzt'); return { ok: true, belegt: alt };
+  },
+  tastelernen: (q, b) => new Promise(ende => {
+    const js = "const fs=require('fs'),S=process.arch==='arm'?16:24;['event1','event3','event4','event5','event6','event7'].forEach(d=>{try{const fd=fs.openSync('/dev/input/'+d,'r'),b=Buffer.alloc(S*16),rd=()=>fs.read(fd,b,0,b.length,null,(e,n)=>{if(e||!n)return;for(let o=0;o+S<=n;o+=S){const ty=b.readUInt16LE(o+S-8),co=b.readUInt16LE(o+S-6),v=b.readInt32LE(o+S-4);if(ty===1&&v===1&&(co<272||co>274)){console.log(co);process.exit(0)}}rd()});rd()}catch(e){}});setTimeout(()=>process.exit(1),11000)";
+    cp.execFile(process.execPath, ['-e', js], { env: Object.assign({}, process.env, { UV_THREADPOOL_SIZE: '16' }), timeout: 14000 }, (e, out) => {
+      const c = parseInt(String(out).trim(), 10);
+      if (!(c > 0)) return ende({ ok: false, fehler: 'Es kam keine Taste an. Bitte noch einmal und dann sofort die Taste dr\u00fccken. Tasten, die schon belegt sind, kann ich nicht anlernen.' });
+      if (/^[a-z0-9]{2,20}$/.test(String(b.id || ''))) { const m = lies(TASTENCODE, {}) || {}; m[b.id] = c; schreib(TASTENCODE, m); }
+      ende({ ok: true, code: c });
+    });
+  }),
   starttonlies: () => luna('com.webos.service.settings/getSystemSettings', { category: 'sound', keys: ['startupSound'] }, 4000).then(r => ({ ok: !!(r && r.returnValue), an: !(r && r.settings && r.settings.startupSound === 'off') })),
   startton: (q, b) => luna('com.webos.service.settings/setSystemSettings', { category: 'sound', settings: { startupSound: b.an ? 'on' : 'off' } }, 4000).then(r => { const ok = !!(r && r.returnValue); if (ok) log('Startmelodie des Fernsehers', b.an ? 'an' : 'aus'); return ok ? { ok: true } : { ok: false, fehler: 'Der Fernseher hat die Einstellung nicht angenommen.' }; }),
   autostart: (q, b) => { K.autostart = !!b.an; speichere(); return { ok: true, konf: oeffentlich() }; },
